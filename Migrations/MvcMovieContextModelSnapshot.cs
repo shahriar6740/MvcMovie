@@ -15,7 +15,7 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125200511_InitialCreate";
+    public override string LastMigrationId => "20261130210638_AddMovieValidation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,18 +29,24 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Genre")
+                    .IsRequired()
+                    .HasMaxLength(30)
                     .HasColumnType("TEXT");
 
                 b.Property<decimal>("Price")
                     .HasColumnType("decimal(18, 2)");
 
                 b.Property<string>("Rating")
+                    .IsRequired()
+                    .HasMaxLength(5)
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime>("ReleaseDate")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(60)
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
