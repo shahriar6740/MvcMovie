@@ -1,0 +1,48 @@
+======================================================================
+ LAB 4 - Cache, Docker and CI                      (10 points, ~1h)
+======================================================================
+
+Work ONLY on a branch named with your student ID, made from
+"gitaction". Commit after each task ("Task 1", "Task 2", ...).
+
+ !! WARNING: Do NOT check out, work on or push to ANY other branch.
+ !!          Do NOT open a pull request.
+
+SETUP  (accept the GitHub invite first)
+    git clone https://github.com/shahriar6740/MvcMovie.git
+    cd MvcMovie
+    git switch -c A0000 origin/gitaction     <- your student ID
+    git push -u origin A0000
+
+TASK 1 - Cache expiry from config                            (3 pts)
+  - MovieCache.cs: replace the hard-coded 5 minutes with the setting
+    "Cache:ExpirationMinutes" (default 5). Add it to appsettings.json.
+  - Hint: inject IConfiguration. EntryOptions can't stay static.
+  - Check: open /Movies, then
+        docker compose exec redis redis-cli ttl MvcMovie:movies:all
+    -> 300 or less
+
+TASK 2 - Docker                                              (2 pts)
+  - compose.yaml, web: set the expiry to 2 minutes (env variable).
+  - compose.yaml, redis: add to its command
+        "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"
+  - Check: ttl -> 120 or less
+           redis-cli config get maxmemory-policy -> allkeys-lru
+
+TASK 3 - CI workflow                                         (3 pts)
+  - ci.yml: add your branch to on.push.branches.
+  - After "Check Redis is used as the cache", add a step that fails
+    unless the TTL of MvcMovie:movies:all is between 1 and 120.
+    Hint: copy the Redis check step and use redis-cli ttl.
+  - Push. Your branch's run must be GREEN.
+
+TASK 4 - Watch CI catch a mistake                            (2 pts)
+  - Change the expiry to 10 minutes, commit, push   -> RED run.
+  - Wait until it finishes, then:
+        git revert --no-edit HEAD
+        git push                                    -> GREEN run.
+
+SUBMIT
+  - Only the link to your branch:
+        https://github.com/shahriar6740/MvcMovie/tree/A0000
+======================================================================
