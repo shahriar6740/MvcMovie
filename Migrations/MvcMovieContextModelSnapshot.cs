@@ -15,12 +15,27 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130210638_AddMovieValidation";
+    public override string LastMigrationId => "20261202234745_AddUsersAndRatings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MvcMovie.Models.AppUser", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("AppUsers");
+            });
 
         modelBuilder.Entity("MvcMovie.Models.Movie", b =>
             {
@@ -52,6 +67,26 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Movie");
+            });
+
+        modelBuilder.Entity("MvcMovie.Models.UserRating", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MovieId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Stars")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("UserRating");
             });
 #pragma warning restore 612, 618
     }
