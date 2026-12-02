@@ -1,5 +1,5 @@
 ======================================================================
- LAB 4 - Cache, Docker and CI                      (10 points, ~1h)
+ LAB 4 - Cache, Docker and CI                      (10 points)
 ======================================================================
 
 Work ONLY on a branch named with your student ID, made from
