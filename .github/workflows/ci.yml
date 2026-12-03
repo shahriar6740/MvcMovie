@@ -94,6 +94,17 @@ jobs:
             exit 1
           fi
           echo "Redis cache is working"
+        # TASK 3: Check that the TTL of the cached key matches the expected expiration.
+        # The TTL should reflect the cache expiration set in the environment (2 minutes).
+      - name: Check TTL of movies:all is between 1 and 120 seconds
+        run: |
+          ttl=$(docker compose exec -T redis redis-cli ttl MvcMovie:movies:all)
+          echo "TTL: $ttl"
+          if [ "$ttl" -lt 1 ] || [ "$ttl" -gt 120 ]; then
+            echo "::error::TTL for MvcMovie:movies:all is $ttl, expected between 1 and 120"
+            exit 1
+          fi
+          echo "TTL check passed"
 
       - name: Show container logs
         if: failure()             # only when an earlier step failed
