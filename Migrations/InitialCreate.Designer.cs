@@ -12,7 +12,7 @@ namespace MvcMovie.Migrations;
 
 [DbContext(typeof(MvcMovieContext))]
 [Migration("20261125200511_InitialCreate")]
-partial class _20261125200511_InitialCreate
+partial class InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

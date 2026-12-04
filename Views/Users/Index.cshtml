@@ -1,0 +1,27 @@
+@model List<MvcMovie.Models.AppUser>
+
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1>Users</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.Name</td>
+                <td>
+                    <a class="btn btn-primary" asp-action="Recommend" asp-route-id="@user.Id">Recommend</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

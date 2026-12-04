@@ -15,5 +15,7 @@ namespace MvcMovie.Data
         }
 
         public DbSet<MvcMovie.Models.Movie> Movie { get; set; } = default!;
+        public DbSet<AppUser> AppUser { get; set; } = default!;
+        public DbSet<UserRating> UserRating { get; set; } = default!;
     }
 }

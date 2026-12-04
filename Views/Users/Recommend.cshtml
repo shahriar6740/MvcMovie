@@ -1,0 +1,29 @@
+@model MvcMovie.Models.RecommendationResult
+
+@{
+    ViewData["Title"] = "Recommendations";
+}
+
+<h1>Recommendations for @Model.UserName</h1>
+
+<p><strong>Favorite genre:</strong> @Model.FavoriteGenre</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Average stars</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var movie in Model.Movies)
+        {
+            <tr>
+                <td>@movie.Title</td>
+                <td>@movie.AverageStars</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-action="Index">Back to users</a>
