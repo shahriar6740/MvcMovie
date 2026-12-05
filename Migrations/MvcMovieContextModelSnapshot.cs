@@ -15,12 +15,27 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125200511_InitialCreate";
+    public override string LastMigrationId => "20261204233728_AddUsersAndRatings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MvcMovie.Models.AppUser", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("AppUser");
+            });
 
         modelBuilder.Entity("MvcMovie.Models.Movie", b =>
             {
@@ -29,23 +44,49 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Genre")
+                    .IsRequired()
+                    .HasMaxLength(30)
                     .HasColumnType("TEXT");
 
                 b.Property<decimal>("Price")
                     .HasColumnType("decimal(18, 2)");
 
                 b.Property<string>("Rating")
+                    .IsRequired()
+                    .HasMaxLength(5)
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime>("ReleaseDate")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(60)
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
                 b.ToTable("Movie");
+            });
+
+        modelBuilder.Entity("MvcMovie.Models.UserRating", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MovieId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Stars")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("UserRating");
             });
 #pragma warning restore 612, 618
     }

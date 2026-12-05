@@ -15,11 +15,10 @@ public static class SeedData
                 DbContextOptions<MvcMovieContext>>()))
         {
             // Look for any movies.
-            if (context.Movie.Any())
+            if (!context.Movie.Any())
             {
-                return;   // DB has been seeded
-            }
-            context.Movie.AddRange(
+                context.Movie.AddRange(
+
                 new Movie
                 {
                     Title = "When Harry Met Sally",
@@ -53,7 +52,65 @@ public static class SeedData
                     Rating = "PG"
                 }
             );
+            }
+
+            if (!context.AppUser.Any())
+            {
+                context.AppUser.AddRange(
+                    new AppUser { Name = "Ron" },
+                    new AppUser { Name = "Mark" },
+                    new AppUser { Name = "Steve" }
+                );
+            }
+
+            if (!context.Movie.Any(m => m.Title == "Groundhog Day"))
+            {
+                context.Movie.Add(new Movie
+                {
+                    Title = "Groundhog Day",
+                    ReleaseDate = DateTime.Parse("1993-2-12"),
+                    Genre = "Comedy",
+                    Price = 7.99M,
+                    Rating = "PG"
+                });
+            }
+
+            if (!context.Movie.Any(m => m.Title == "School of Rock"))
+            {
+                context.Movie.Add(new Movie
+                {
+                    Title = "School of Rock",
+                    ReleaseDate = DateTime.Parse("2003-10-3"),
+                    Genre = "Comedy",
+                    Price = 8.99M,
+                    Rating = "PG"
+                });
+            }
+
             context.SaveChanges();
+
+            if (!context.UserRating.Any())
+            {
+                var ron = context.AppUser.Single(u => u.Name == "Ron");
+                var mark = context.AppUser.Single(u => u.Name == "Mark");
+                var steve = context.AppUser.Single(u => u.Name == "Steve");
+
+                var ghostbusters = context.Movie.First(m => m.Title == "Ghostbusters ");
+                var ghostbusters2 = context.Movie.First(m => m.Title == "Ghostbusters 2");
+                var groundhogDay = context.Movie.First(m => m.Title == "Groundhog Day");
+                var schoolOfRock = context.Movie.First(m => m.Title == "School of Rock");
+
+                context.UserRating.AddRange(
+                    new UserRating { UserId = ron.Id, MovieId = ghostbusters.Id, Stars = 5 },
+                    new UserRating { UserId = ron.Id, MovieId = ghostbusters2.Id, Stars = 4 },
+                    new UserRating { UserId = mark.Id, MovieId = groundhogDay.Id, Stars = 5 },
+                    new UserRating { UserId = mark.Id, MovieId = schoolOfRock.Id, Stars = 4 },
+                    new UserRating { UserId = steve.Id, MovieId = ghostbusters.Id, Stars = 4 },
+                    new UserRating { UserId = steve.Id, MovieId = schoolOfRock.Id, Stars = 5 }
+                );
+
+                context.SaveChanges();
+            }
         }
     }
 }
