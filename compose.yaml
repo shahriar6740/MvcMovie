@@ -33,7 +33,7 @@ services:
     environment:
       ConnectionStrings__MvcMovieContext: "Data Source=/app/data/mvcmovie.db"
       ConnectionStrings__Redis: "redis:6379"
-      Cache__ExpirationMinutes: "10"
+      Cache__ExpirationMinutes: "2"
     volumes:
       - movie-data:/app/data
     depends_on:
