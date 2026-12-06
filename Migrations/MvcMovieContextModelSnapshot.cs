@@ -15,12 +15,27 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206180630_PreLab3ModelSync";
+    public override string LastMigrationId => "20261206184213_AddUsersAndRatings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("MvcMovie.Models.AppUser", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("AppUser");
+            });
 
         modelBuilder.Entity("MvcMovie.Models.Movie", b =>
             {
@@ -52,6 +67,49 @@ partial class MvcMovieContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Movie");
+            });
+
+        modelBuilder.Entity("MvcMovie.Models.UserRating", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MovieId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Stars")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MovieId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("UserRating");
+            });
+
+        modelBuilder.Entity("MvcMovie.Models.UserRating", b =>
+            {
+                b.HasOne("MvcMovie.Models.Movie", "Movie")
+                    .WithMany()
+                    .HasForeignKey("MovieId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MvcMovie.Models.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Movie");
+
+                b.Navigation("User");
             });
 #pragma warning restore 612, 618
     }
