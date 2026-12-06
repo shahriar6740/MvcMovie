@@ -8,6 +8,7 @@ builder.Services.AddDbContext<MvcMovieContext>(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<MvcMovie.Services.RecommendationService>();
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
