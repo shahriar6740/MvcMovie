@@ -9,7 +9,7 @@ name: CI
 
 on:
   push:
-    branches: [main, gitaction, A0000]
+    branches: [main, gitaction, A00327398]
   pull_request:
     branches: [main]
   workflow_dispatch:
