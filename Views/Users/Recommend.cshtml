@@ -1,0 +1,38 @@
+@model MvcMovie.Models.UserRecommendationViewModel
+
+@{
+    ViewData["Title"] = $"Recommendations for {Model.UserName}";
+}
+
+<h1>Recommendations for @Model.UserName</h1>
+
+<p><strong>Favorite Genre:</strong> @Model.FavoriteGenre</p>
+
+@if (Model.Recommendations.Count == 0)
+{
+    <p>No recommendations available.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Movie Title</th>
+                <th>Average Stars</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Recommendations)
+        {
+            <tr>
+                <td>@item.Title</td>
+                <td>@item.AverageStars.ToString("0.0")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<div>
+    <a class="btn btn-secondary" asp-controller="Users" asp-action="Index">Back to Users</a>
+</div>
