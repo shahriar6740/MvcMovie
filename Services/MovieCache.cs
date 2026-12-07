@@ -12,7 +12,7 @@ namespace MvcMovie.Services;
 ///
 /// Redis is optional: if it is down, every call falls back to the database.
 /// </summary>
-public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
+public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger, IConfiguration config)
 {
     // Keys are stored in Redis with the "MvcMovie:" prefix set in Program.cs,
     // e.g. "MvcMovie:movies:all".
@@ -20,10 +20,10 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
     public const string GenresKey = "movies:genres";
     public static string MovieKey(int id) => $"movies:{id}";
 
-    // Safety net: even if an invalidation is missed, an entry lives at most 5 minutes.
-    private static readonly DistributedCacheEntryOptions EntryOptions = new()
+    // Safety net: even if an invalidation is missed, an entry expires after the configured minutes (default 5).
+    private readonly DistributedCacheEntryOptions _entryOptions = new()
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(config.GetValue<int>("Cache:ExpirationMinutes", 5))
     };
 
     public async Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> loadFromDb)
@@ -51,7 +51,7 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
         {
             try
             {
-                await cache.SetStringAsync(key, JsonSerializer.Serialize(value), EntryOptions);
+                await cache.SetStringAsync(key, JsonSerializer.Serialize(value), _entryOptions);
             }
             catch (Exception ex)
             {
@@ -76,7 +76,7 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
         }
         catch (Exception ex)
         {
-            // Entries still expire on their own after 5 minutes.
+            // Entries still expire on their own after the configured minutes.
             logger.LogWarning("Could not invalidate cache for movie {Id} ({Error})", id, ex.Message);
         }
     }
