@@ -9,171 +9,131 @@ namespace MvcMovie.Models;
 
 public static class SeedData
 {
+    private static readonly (string Title, DateTime Release, string Genre, decimal Price, string Rating)[] SeedMovies =
+    {
+        ("When Harry Met Sally", new DateTime(1989, 2, 12),  "Romantic Comedy", 7.99M,  "PG"),
+        ("Ghostbusters",         new DateTime(1984, 3, 13),  "Comedy",          8.99M,  "PG"),
+        ("Ghostbusters 2",       new DateTime(1986, 2, 23),  "Comedy",          9.99M,  "PG"),
+        ("Rio Bravo",            new DateTime(1959, 4, 15),  "Western",         3.99M,  "PG"),
+        ("The Martian",          new DateTime(2015, 10, 2),  "Sci-Fi",          9.99M,  "PG-13"),
+        ("Interstellar",         new DateTime(2014, 11, 7),  "Sci-Fi",          10.99M, "PG-13"),
+        ("Arrival",              new DateTime(2016, 11, 11), "Sci-Fi",          9.99M,  "PG-13"),
+        ("Blade Runner 2049",    new DateTime(2017, 10, 6),  "Sci-Fi",          10.99M, "R"),
+        ("Dune",                 new DateTime(2021, 10, 22), "Sci-Fi",          11.99M, "PG-13"),
+        ("Groundhog Day",        new DateTime(1993, 2, 12),  "Comedy",          6.99M,  "PG"),
+        ("Airplane!",            new DateTime(1980, 7, 2),   "Comedy",          6.99M,  "PG"),
+        ("Knives Out",           new DateTime(2019, 11, 27), "Mystery",         8.99M,  "PG-13"),
+    };
+
+    private static readonly string[] SeedUsers = { "Alex", "Jordan", "Taylor" };
+
+    private static readonly (string User, string Movie, int Stars)[] SeedRatings =
+    {
+        // Alex: favorite genre Sci-Fi -> recommends Arrival, Dune
+        ("Alex",   "The Martian",          5),
+        ("Alex",   "Interstellar",         4),
+        ("Alex",   "Groundhog Day",        4),
+        ("Alex",   "Knives Out",           3),
+        // Jordan: favorite genre Comedy -> recommends Groundhog Day, Airplane!
+        ("Jordan", "Ghostbusters",         4),
+        ("Jordan", "Ghostbusters 2",       5),
+        ("Jordan", "Rio Bravo",            2),
+        // Taylor: favorite genre Sci-Fi -> recommends The Martian, Interstellar
+        ("Taylor", "Arrival",              5),
+        ("Taylor", "Dune",                 4),
+        ("Taylor", "When Harry Met Sally", 5),
+        ("Taylor", "Airplane!",            3),
+    };
+
     public static void Initialize(IServiceProvider serviceProvider)
     {
         using var context = new MvcMovieContext(
-            serviceProvider.GetRequiredService<
-                DbContextOptions<MvcMovieContext>>());
+            serviceProvider.GetRequiredService<DbContextOptions<MvcMovieContext>>());
 
-        // 1. Seed additional movies without duplicating existing titles.
-        var existingMovieTitles = context.Movie
-            .Select(movie => movie.Title)
-            .ToHashSet();
+        // 1. Movies: add only titles that are missing (trim + case-insensitive).
+        var existingTitles = context.Movie.Select(m => m.Title).ToList()
+            .Where(t => t != null)
+            .Select(t => t!.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var moviesToAdd = new List<Movie>();
-        if (!existingMovieTitles.Contains("When Harry Met Sally"))
+        foreach (var m in SeedMovies)
         {
-            moviesToAdd.Add(new Movie
+            if (existingTitles.Add(m.Title))
             {
-                Title = "When Harry Met Sally",
-                ReleaseDate = DateTime.Parse("1989-2-12"),
-                Genre = "Romantic Comedy",
-                Price = 7.99M,
-                Rating = "PG"
-            });
+                context.Movie.Add(new Movie
+                {
+                    Title = m.Title,
+                    ReleaseDate = m.Release,
+                    Genre = m.Genre,
+                    Price = m.Price,
+                    Rating = m.Rating
+                });
+            }
         }
-        if (!existingMovieTitles.Contains("Ghostbusters "))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "Ghostbusters ",
-                ReleaseDate = DateTime.Parse("1984-3-13"),
-                Genre = "Comedy",
-                Price = 8.99M,
-                Rating = "PG"
-            });
-        }
-        if (!existingMovieTitles.Contains("Ghostbusters 2"))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "Ghostbusters 2",
-                ReleaseDate = DateTime.Parse("1986-2-23"),
-                Genre = "Comedy",
-                Price = 9.99M,
-                Rating = "PG"
-            });
-        }
-        if (!existingMovieTitles.Contains("Rio Bravo"))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "Rio Bravo",
-                ReleaseDate = DateTime.Parse("1959-4-15"),
-                Genre = "Western",
-                Price = 3.99M,
-                Rating = "PG"
-            });
-        }
-        if (!existingMovieTitles.Contains("The Martian"))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "The Martian",
-                ReleaseDate = DateTime.Parse("2015-10-2"),
-                Genre = "Sci-Fi",
-                Price = 9.99M,
-                Rating = "PG-13"
-            });
-        }
-        if (!existingMovieTitles.Contains("Interstellar"))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "Interstellar",
-                ReleaseDate = DateTime.Parse("2014-11-7"),
-                Genre = "Sci-Fi",
-                Price = 10.99M,
-                Rating = "PG-13"
-            });
-        }
-        if (!existingMovieTitles.Contains("Knives Out"))
-        {
-            moviesToAdd.Add(new Movie
-            {
-                Title = "Knives Out",
-                ReleaseDate = DateTime.Parse("2019-11-27"),
-                Genre = "Mystery",
-                Price = 8.99M,
-                Rating = "PG-13"
-            });
-        }
+        context.SaveChanges();
 
-        if (moviesToAdd.Count > 0)
-        {
-            context.Movie.AddRange(moviesToAdd);
-            context.SaveChanges();
-        }
+        // 2. Users: add only names that are missing.
+        var existingNames = context.AppUser.Select(u => u.Name).ToList()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // 2. Seed 3 users without duplicating existing names.
-        var existingUserNames = context.AppUser
-            .Select(user => user.Name)
-            .ToHashSet();
-
-        var usersToAdd = new List<AppUser>();
-        foreach (var name in new[] { "Alex", "Jordan", "Taylor" })
+        foreach (var name in SeedUsers)
         {
-            if (!existingUserNames.Contains(name))
+            if (existingNames.Add(name))
             {
-                usersToAdd.Add(new AppUser { Name = name });
+                context.AppUser.Add(new AppUser { Name = name });
+            }
+        }
+        context.SaveChanges();
+
+        // 3. Ratings: make the seed users' ratings match the list exactly.
+        var userIds = context.AppUser.ToList()
+            .Where(u => SeedUsers.Contains(u.Name, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Min(u => u.Id), StringComparer.OrdinalIgnoreCase);
+
+        var movieIds = context.Movie.ToList()
+            .Where(m => m.Title != null)
+            .GroupBy(m => m.Title!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Min(m => m.Id), StringComparer.OrdinalIgnoreCase);
+
+        var desired = new Dictionary<(int UserId, int MovieId), int>();
+        foreach (var r in SeedRatings)
+        {
+            if (userIds.TryGetValue(r.User, out var uid) && movieIds.TryGetValue(r.Movie, out var mid))
+            {
+                desired[(uid, mid)] = r.Stars;
             }
         }
 
-        if (usersToAdd.Count > 0)
+        var seedUserIdList = userIds.Values.ToList();
+        var existing = context.UserRating
+            .Where(r => seedUserIdList.Contains(r.UserId))
+            .ToList();
+
+        foreach (var rating in existing)
         {
-            context.AppUser.AddRange(usersToAdd);
-            context.SaveChanges();
+            var key = (rating.UserId, rating.MovieId);
+            if (desired.TryGetValue(key, out var stars))
+            {
+                rating.Stars = stars;   // fix stale value from an older seed
+                desired.Remove(key);    // already present, so don't add again
+            }
+            else
+            {
+                context.UserRating.Remove(rating); // leftover from an older seed (or a duplicate)
+            }
         }
 
-        // 3. Seed ratings using actual DB IDs so every user has unrated movies to recommend.
-        var usersByName = context.AppUser.ToDictionary(user => user.Name, user => user.Id);
-        var moviesByTitle = context.Movie.ToDictionary(movie => movie.Title, movie => movie.Id);
-
-        var existingPairs = context.UserRating
-            .Select(rating => new { rating.UserId, rating.MovieId })
-            .ToHashSet();
-
-        var desiredRatings = new[]
+        foreach (var (key, stars) in desired)
         {
-            (User: "Alex", Movie: "The Martian", Stars: 5),
-            (User: "Alex", Movie: "Interstellar", Stars: 5),
-            (User: "Alex", Movie: "Knives Out", Stars: 4),
-            (User: "Jordan", Movie: "The Martian", Stars: 5),
-            (User: "Jordan", Movie: "Ghostbusters ", Stars: 4),
-            (User: "Jordan", Movie: "Rio Bravo", Stars: 2),
-            (User: "Taylor", Movie: "Interstellar", Stars: 4),
-            (User: "Taylor", Movie: "When Harry Met Sally", Stars: 5),
-            (User: "Taylor", Movie: "Ghostbusters 2", Stars: 3)
-        };
-
-        var ratingsToAdd = new List<UserRating>();
-        foreach (var item in desiredRatings)
-        {
-            if (!usersByName.TryGetValue(item.User, out var userId))
+            context.UserRating.Add(new UserRating
             {
-                continue;
-            }
-            if (!moviesByTitle.TryGetValue(item.Movie, out var movieId))
-            {
-                continue;
-            }
-            if (existingPairs.Contains(new { UserId = userId, MovieId = movieId }))
-            {
-                continue;
-            }
-
-            ratingsToAdd.Add(new UserRating
-            {
-                UserId = userId,
-                MovieId = movieId,
-                Stars = item.Stars
+                UserId = key.UserId,
+                MovieId = key.MovieId,
+                Stars = stars
             });
         }
 
-        if (ratingsToAdd.Count > 0)
-        {
-            context.UserRating.AddRange(ratingsToAdd);
-            context.SaveChanges();
-        }
+        context.SaveChanges();
     }
 }
