@@ -99,6 +99,54 @@ public static class SeedData
             });
         }
 
+if (!existingMovieTitles.Contains("The Matrix"))
+{
+    moviesToAdd.Add(new Movie
+    {
+        Title = "The Matrix",
+        ReleaseDate = DateTime.Parse("1999-3-31"),
+        Genre = "Sci-Fi",
+        Price = 9.99M,
+        Rating = "R"
+    });
+}
+
+if (!existingMovieTitles.Contains("Arrival"))
+{
+    moviesToAdd.Add(new Movie
+    {
+        Title = "Arrival",
+        ReleaseDate = DateTime.Parse("2016-11-11"),
+        Genre = "Sci-Fi",
+        Price = 9.99M,
+        Rating = "PG-13"
+    });
+}
+
+if (!existingMovieTitles.Contains("Groundhog Day"))
+{
+    moviesToAdd.Add(new Movie
+    {
+        Title = "Groundhog Day",
+        ReleaseDate = DateTime.Parse("1993-2-12"),
+        Genre = "Comedy",
+        Price = 7.99M,
+        Rating = "PG"
+    });
+}
+
+if (!existingMovieTitles.Contains("The Mask"))
+{
+    moviesToAdd.Add(new Movie
+    {
+        Title = "The Mask",
+        ReleaseDate = DateTime.Parse("1994-7-29"),
+        Genre = "Comedy",
+        Price = 8.99M,
+        Rating = "PG-13"
+    });
+}
+
         if (moviesToAdd.Count > 0)
         {
             context.Movie.AddRange(moviesToAdd);
