@@ -25,7 +25,7 @@ services:
     environment:
       ConnectionStrings__MvcMovieContext: "Data Source=/app/data/mvcmovie.db"
       ConnectionStrings__Redis: "redis:6379"   # "redis" = the service name above
-      Cache__ExpirationMinutes: "2"            # overrides Cache:ExpirationMinutes in appsettings.json
+      Cache__ExpirationMinutes: "10"           # overrides Cache:ExpirationMinutes in appsettings.json
     volumes:
       - movie-data:/app/data    # SQLite database survives restarts and rebuilds
     depends_on:
