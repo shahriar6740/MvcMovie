@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main, gitaction]   # every push to these branches
+    branches: [main, gitaction, A00332627-lab4]   # every push to these branches
   pull_request:
     branches: [main]              # every PR into main (tests the merged result)
   workflow_dispatch:              # "Run workflow" button; appears once this file is on main
@@ -94,6 +94,19 @@ jobs:
             exit 1
           fi
           echo "Redis cache is working"
+
+      - name: Check the cache expiry is at most 2 minutes
+        # compose.yaml sets Cache__ExpirationMinutes to 2, so the key must expire
+        # within 120 seconds. redis-cli ttl returns -2 if the key is missing and
+        # -1 if it never expires; both fail here, as does anything above 120.
+        run: |
+          ttl=$(docker compose exec -T redis redis-cli ttl MvcMovie:movies:all | tr -d '[:space:]')
+          echo "TTL of MvcMovie:movies:all: ${ttl:-(empty)} seconds"
+          if ! [[ "$ttl" =~ ^-?[0-9]+$ ]] || (( ttl < 1 || ttl > 120 )); then
+            echo "::error::TTL of MvcMovie:movies:all is '${ttl}', expected 1 to 120 seconds"
+            exit 1
+          fi
+          echo "Cache expiry is within 2 minutes"
 
       - name: Show container logs
         if: failure()             # only when an earlier step failed
