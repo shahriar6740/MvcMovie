@@ -7,6 +7,8 @@ namespace MvcMovie.Services;
 
 public class RecommendationService
 {
+    private const int RecommendationCount = 2;
+
     private readonly MvcMovieContext _context;
 
     public RecommendationService(MvcMovieContext context)
@@ -14,6 +16,14 @@ public class RecommendationService
         _context = context;
     }
 
+    /// <summary>
+    /// Builds the recommendations for one user, or returns null if the user does not exist.
+    ///   1. Favorite genre = the genre the user has rated the most movies in.
+    ///      Ties: higher average stars the user gave in that genre, then genre name A-Z.
+    ///   2. Candidates = movies in that genre the user has NOT rated.
+    ///   3. Sort by average stars (all users), highest first.
+    ///   4. Take the top 2.
+    /// </summary>
     public UserRecommendationViewModel? GetRecommendationsForUser(int userId)
     {
         var user = _context.AppUser.FirstOrDefault(u => u.Id == userId);
@@ -22,75 +32,74 @@ public class RecommendationService
             return null;
         }
 
-        var allMovies = _context.Movie.ToList();
-        var allRatings = _context.UserRating.ToList();
-
-        var userRatings = allRatings
+        // Step 1: favorite genre.
+        var userRatings = _context.UserRating
             .Where(r => r.UserId == userId)
+            .Select(r => new { r.MovieId, r.Stars, r.Movie!.Genre })
             .ToList();
 
-        var ratedMovieIds = userRatings
-            .Select(r => r.MovieId)
-            .ToHashSet();
-
-        var moviesById = allMovies.ToDictionary(m => m.Id);
         var favoriteGenre = userRatings
-            .Where(r => moviesById.ContainsKey(r.MovieId) && !string.IsNullOrWhiteSpace(moviesById[r.MovieId].Genre))
-            .GroupBy(r => moviesById[r.MovieId].Genre!)
-            .OrderByDescending(g => g.Sum(r => r.Stars))
+            .Where(r => !string.IsNullOrWhiteSpace(r.Genre))
+            .GroupBy(r => r.Genre!, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
             .ThenByDescending(g => g.Average(r => r.Stars))
+            .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.Key)
-            .FirstOrDefault() ?? "None";
+            .FirstOrDefault();
 
-        var ratingsByMovie = allRatings
-            .GroupBy(r => r.MovieId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        var unratedMovies = allMovies
-            .Where(m => !ratedMovieIds.Contains(m.Id))
-            .Select(m =>
-            {
-                var movieRatings = ratingsByMovie.TryGetValue(m.Id, out var list) ? list : null;
-                var avg = movieRatings != null && movieRatings.Count > 0
-                    ? Math.Round(movieRatings.Average(r => r.Stars), 1)
-                    : 0.0;
-                var count = movieRatings?.Count ?? 0;
-
-                return new RecommendedMovieItem
-                {
-                    Title = m.Title ?? "Untitled",
-                    Genre = m.Genre ?? "Unknown",
-                    AverageStars = avg,
-                    RatingCount = count
-                };
-            })
-            .ToList();
-
-        var inFavoriteGenre = unratedMovies
-            .Where(m => string.Equals(m.Genre, favoriteGenre, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(m => m.AverageStars)
-            .ThenByDescending(m => m.RatingCount)
-            .ThenBy(m => m.Title)
-            .ToList();
-
-        var others = unratedMovies
-            .Where(m => !string.Equals(m.Genre, favoriteGenre, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(m => m.AverageStars)
-            .ThenByDescending(m => m.RatingCount)
-            .ThenBy(m => m.Title)
-            .ToList();
-
-        var topTwo = inFavoriteGenre
-            .Concat(others)
-            .Take(2)
-            .ToList();
-
-        return new UserRecommendationViewModel
+        var viewModel = new UserRecommendationViewModel
         {
             UserId = user.Id,
             UserName = user.Name,
-            FavoriteGenre = favoriteGenre,
-            Recommendations = topTwo
+            FavoriteGenre = favoriteGenre ?? "None"
         };
+
+        if (favoriteGenre == null)
+        {
+            // The user has not rated anything yet, so there is nothing to base a recommendation on.
+            return viewModel;
+        }
+
+        // Step 2: movies in the favorite genre that the user has not rated.
+        var ratedMovieIds = userRatings.Select(r => r.MovieId).ToHashSet();
+
+        var candidates = _context.Movie
+            .Where(m => m.Genre != null && m.Genre.ToLower() == favoriteGenre.ToLower())
+            .Select(m => new
+            {
+                m.Id,
+                m.Title,
+                m.Genre,
+                Stars = _context.UserRating
+                    .Where(r => r.MovieId == m.Id)
+                    .Select(r => r.Stars)
+                    .ToList()
+            })
+            .ToList()
+            .Where(m => !ratedMovieIds.Contains(m.Id));
+
+        // Steps 3 + 4: sort by exact average stars (round only for display), take the top 2.
+        viewModel.Recommendations = candidates
+            .Select(m => new
+            {
+                m.Title,
+                m.Genre,
+                Average = m.Stars.Count > 0 ? m.Stars.Average() : 0.0,
+                Count = m.Stars.Count
+            })
+            .OrderByDescending(m => m.Average)
+            .ThenByDescending(m => m.Count)
+            .ThenBy(m => m.Title)
+            .Take(RecommendationCount)
+            .Select(m => new RecommendedMovieItem
+            {
+                Title = m.Title ?? "Untitled",
+                Genre = m.Genre ?? string.Empty,
+                AverageStars = Math.Round(m.Average, 1),
+                RatingCount = m.Count
+            })
+            .ToList();
+
+        return viewModel;
     }
 }
