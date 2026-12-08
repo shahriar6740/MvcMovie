@@ -12,7 +12,7 @@ namespace MvcMovie.Services;
 ///
 /// Redis is optional: if it is down, every call falls back to the database.
 /// </summary>
-public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
+public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger, IConfiguration configuration)
 {
     // Keys are stored in Redis with the "MvcMovie:" prefix set in Program.cs,
     // e.g. "MvcMovie:movies:all".
@@ -20,10 +20,12 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
     public const string GenresKey = "movies:genres";
     public static string MovieKey(int id) => $"movies:{id}";
 
-    // Safety net: even if an invalidation is missed, an entry lives at most 5 minutes.
-    private static readonly DistributedCacheEntryOptions EntryOptions = new()
+    // Safety net: even if an invalidation is missed, an entry lives at most
+    // "Cache:ExpirationMinutes" minutes (default 5).
+    private readonly DistributedCacheEntryOptions EntryOptions = new()
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+        AbsoluteExpirationRelativeToNow =
+            TimeSpan.FromMinutes(configuration.GetValue("Cache:ExpirationMinutes", 5))
     };
 
     public async Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> loadFromDb)
