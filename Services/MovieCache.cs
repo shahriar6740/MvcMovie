@@ -1,18 +1,23 @@
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace MvcMovie.Services;
 
 /// <summary>
 /// Cache-aside helper on top of Redis (via IDistributedCache).
 ///
-/// Read:  look in Redis first -> on a miss, load from the database and store the result.
+/// Read: look in Redis first -> on a miss, load from the database and store the result.
 /// Write: after a movie is created/edited/deleted, delete the affected keys so the
-///        next read reloads fresh data from the database.
+/// next read reloads fresh data from the database.
 ///
 /// Redis is optional: if it is down, every call falls back to the database.
 /// </summary>
-public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
+public class MovieCache(
+    IDistributedCache cache,
+    ILogger<MovieCache> logger,
+    IConfiguration configuration)
 {
     // Keys are stored in Redis with the "MvcMovie:" prefix set in Program.cs,
     // e.g. "MvcMovie:movies:all".
@@ -20,10 +25,11 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
     public const string GenresKey = "movies:genres";
     public static string MovieKey(int id) => $"movies:{id}";
 
-    // Safety net: even if an invalidation is missed, an entry lives at most 5 minutes.
-    private static readonly DistributedCacheEntryOptions EntryOptions = new()
+    // Cache expiry is read from configuration. Default is 5 minutes.
+    private readonly DistributedCacheEntryOptions EntryOptions = new()
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(
+            configuration.GetValue<int>("Cache:ExpirationMinutes", 5))
     };
 
     public async Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> loadFromDb)
@@ -71,12 +77,13 @@ public class MovieCache(IDistributedCache cache, ILogger<MovieCache> logger)
                 cache.RemoveAsync(AllMoviesKey),
                 cache.RemoveAsync(GenresKey),
                 cache.RemoveAsync(MovieKey(id)));
+
             logger.LogInformation("Cache INVALIDATED {AllKey}, {GenresKey}, {MovieKey}",
                 AllMoviesKey, GenresKey, MovieKey(id));
         }
         catch (Exception ex)
         {
-            // Entries still expire on their own after 5 minutes.
+            // Entries expire automatically based on the configured cache duration.
             logger.LogWarning("Could not invalidate cache for movie {Id} ({Error})", id, ex.Message);
         }
     }
