@@ -1,30 +1,37 @@
 name: mvcmovie
 
 services:
-  # Cache. Nothing is saved to disk on purpose: a cache is disposable and refills itself,
-  # and a restart never brings back stale entries.
+  # Redis cache
   redis:
     image: redis:8-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    command:
+      [
+        "redis-server",
+        "--save", "",
+        "--appendonly", "no",
+        "--maxmemory", "64mb",
+        "--maxmemory-policy", "allkeys-lru"
+      ]
     ports:
-      - "127.0.0.1:6379:6379"   # reachable from this machine only (for `dotnet run`)
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
-  # The MVC app, built from the Dockerfile in this folder.
+  # MVC application
   web:
     build: .
     image: mvcmovie:week12
     ports:
-      - "8080:8080"             # http://localhost:8080
+      - "8080:8080"
     environment:
       ConnectionStrings__MvcMovieContext: "Data Source=/app/data/mvcmovie.db"
-      ConnectionStrings__Redis: "redis:6379"   # "redis" = the service name above
+      ConnectionStrings__Redis: "redis:6379"
+      Cache__ExpirationMinutes: "2"
     volumes:
-      - movie-data:/app/data    # SQLite database survives restarts and rebuilds
+      - movie-data:/app/data
     depends_on:
       redis:
         condition: service_healthy
