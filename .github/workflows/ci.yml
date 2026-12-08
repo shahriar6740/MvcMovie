@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main, gitaction]   # every push to these branches
+    branches: [main, gitaction, A00323945]   # every push to these branches
   pull_request:
     branches: [main]              # every PR into main (tests the merged result)
   workflow_dispatch:              # "Run workflow" button; appears once this file is on main
@@ -94,6 +94,23 @@ jobs:
             exit 1
           fi
           echo "Redis cache is working"
+
+      - name: Check Redis cache TTL is between 1 and 120 seconds
+        run: |
+          ttl=$(docker compose exec -T redis redis-cli ttl MvcMovie:movies:all)
+          echo "Redis cache TTL: $ttl seconds"
+
+          if ! [[ "$ttl" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid Redis TTL: $ttl"
+            exit 1
+          fi
+
+          if (( ttl < 1 || ttl > 120 )); then
+            echo "::error::Redis TTL must be between 1 and 120 seconds, but was $ttl"
+            exit 1
+          fi
+
+          echo "Redis cache TTL is within the required range"
 
       - name: Show container logs
         if: failure()             # only when an earlier step failed
