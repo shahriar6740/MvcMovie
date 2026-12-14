@@ -70,6 +70,17 @@ This branch adds two things to the MvcMovie app:
 ### Option A: everything in Docker
 
 ```sh
+export JWT_KEY="$(openssl rand -base64 48)"
+docker compose up --build
+```
+
+In PowerShell, set the key before starting Compose:
+
+```powershell
+$bytes = New-Object byte[] 48
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$env:JWT_KEY = [Convert]::ToBase64String($bytes)
 docker compose up --build
 ```
 

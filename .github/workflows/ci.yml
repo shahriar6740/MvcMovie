@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main, gitaction]   # every push to these branches
+    branches: [main, gitaction, A00328970-lab5]   # every push to these branches
   pull_request:
     branches: [main]              # every PR into main (tests the merged result)
   workflow_dispatch:              # "Run workflow" button; appears once this file is on main
@@ -31,10 +31,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install .NET 11 SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: '11.0.x'
 
@@ -56,7 +56,10 @@ jobs:
       APP_URL: http://localhost:8080
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set throwaway JWT signing key
+        run: echo "JWT_KEY=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
       - name: Build image and start web + Redis
         # compose starts `web` only after Redis's healthcheck passes.
@@ -80,6 +83,15 @@ jobs:
             exit 1
           fi
           echo "Seed data found"
+
+      - name: Check unauthenticated API requests are rejected
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/movies")
+          if [ "$status" != "401" ]; then
+            echo "::error::Expected /api/movies without a token to return 401, got $status"
+            exit 1
+          fi
+          echo "Unauthenticated API request was rejected"
 
       - name: Check Redis is used as the cache
         # The app falls back to the database when Redis is down, so a 200 alone
