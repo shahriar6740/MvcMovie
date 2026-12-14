@@ -27,6 +27,14 @@ builder.Services.AddSingleton<MovieCache>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+app.Use((context, next) =>
+{
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    return next();
+});
+
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
