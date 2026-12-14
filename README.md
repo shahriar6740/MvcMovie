@@ -96,6 +96,23 @@ Stop Redis afterwards with `docker compose down`.
 
 ---
 
+## JWT API
+
+`POST /api/auth/token` accepts the demo credentials `demo` / `password` and
+returns a bearer token that expires after 30 minutes. Send that token in the
+`Authorization: Bearer <token>` header when calling `GET /api/movies`.
+
+For local development, store the signing key outside the repository:
+
+```sh
+dotnet user-secrets init
+dotnet user-secrets set "Jwt:Key" "<random secret of at least 32 characters>"
+```
+
+The app fails at startup if `Jwt:Key` is missing or shorter than 32 characters.
+
+---
+
 ## See the cache working
 
 ```sh
