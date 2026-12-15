@@ -49,6 +49,17 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Add security headers to every HTTP response.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; frame-ancestors 'none'";
+
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
