@@ -1,13 +1,15 @@
 
-# CI for MvcMovie
-
 name: CI
 
 on:
   push:
-    branches: [main, gitaction, 00327398-lab5]
+    branches:
+      - main
+      - gitaction
+      - A00327398-lab5
   pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,7 @@ jobs:
     name: Build (.NET 11)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -42,6 +45,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     env:
       COMPOSE_PROJECT_NAME: mvcmovie-ci
       APP_URL: http://localhost:8080
@@ -59,8 +63,8 @@ jobs:
       - name: Wait for /Movies to return 200
         run: |
           curl --fail --silent --show-error --output /dev/null \
-               --retry 45 --retry-delay 2 --retry-max-time 90 --retry-all-errors \
-               "$APP_URL/Movies"
+            --retry 45 --retry-delay 2 --retry-max-time 90 --retry-all-errors \
+            "$APP_URL/Movies"
           echo "App is up"
 
       - name: Verify API requires authentication
@@ -69,7 +73,6 @@ jobs:
           echo "API returned HTTP status: $STATUS"
           test "$STATUS" = "401"
 
-      - name: Check the seeded movies are listed
       - name: Check the seeded movies are listed
         run: |
           page=$(curl --fail --silent --show-error "$APP_URL/Movies")
