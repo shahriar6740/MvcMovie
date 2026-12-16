@@ -14,6 +14,7 @@ public class Movie
 
     [Display(Name = "Release Date")]
     [DataType(DataType.Date)]
+    [NotFutureDate]
     public DateTime ReleaseDate { get; set; }
 
     [Range(1, 100)]
@@ -30,4 +31,18 @@ public class Movie
     [StringLength(5)]
     [Required]
     public string? Rating { get; set; }
+}
+
+public class NotFutureDateAttribute : ValidationAttribute
+{
+    protected override ValidationResult? IsValid(
+        object? value, ValidationContext validationContext)
+    {
+        if (value is DateTime date && date.Date > DateTime.Today)
+        {
+            return new ValidationResult("Release date cannot be in the future.");
+        }
+
+        return ValidationResult.Success;
+    }
 }
