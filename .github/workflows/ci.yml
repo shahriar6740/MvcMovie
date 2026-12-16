@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main, gitaction]   # every push to these branches
+    branches: [main, gitaction, A00239107-lab5]
   pull_request:
     branches: [main]              # every PR into main (tests the merged result)
   workflow_dispatch:              # "Run workflow" button; appears once this file is on main
@@ -31,10 +31,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install .NET 11 SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: '11.0.x'
 
@@ -56,7 +56,11 @@ jobs:
       APP_URL: http://localhost:8080
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Generate temporary JWT key
+        run: |
+          echo "JWT_KEY=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
       - name: Build image and start web + Redis
         # compose starts `web` only after Redis's healthcheck passes.
@@ -94,6 +98,16 @@ jobs:
             exit 1
           fi
           echo "Redis cache is working"
+      - name: Check unauthorized API access
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/movies")
+
+          if [ "$status" != "401" ]; then
+            echo "Expected 401 but got $status"
+            exit 1
+          fi
+
+          echo "Unauthorized access correctly blocked"
 
       - name: Show container logs
         if: failure()             # only when an earlier step failed
