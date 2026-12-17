@@ -1,0 +1,104 @@
+# CI for MvcMovie
+#
+# Two jobs, one after the other:
+#   1. build         Compiles the app with the .NET 11 SDK. Fast; catches compile errors.
+#   2. docker-smoke  Builds the Docker image, starts web + Redis from compose.yaml,
+#                    and checks the app works end to end.
+#
+# Nothing is published or deployed: this workflow only reads the code.
+
+name: CI
+
+on:
+  push:
+    branches: [main, gitaction]   # every push to these branches
+  pull_request:
+    branches: [main]              # every PR into main (tests the merged result)
+  workflow_dispatch:              # "Run workflow" button; appears once this file is on main
+
+permissions:
+  contents: read                  # least privilege: the token can only read the repo
+
+# A newer push to the same branch cancels the run still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (.NET 11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install .NET 11 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore NuGet packages
+        run: dotnet restore
+
+      - name: Build (Release)
+        run: dotnet build --configuration Release --no-restore
+
+  docker-smoke:
+    name: Docker smoke test
+    needs: build                  # runs only if the build job passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Overrides `name: mvcmovie` in compose.yaml, so running these steps on a
+      # dev machine never touches your own containers or the movie-data volume.
+      COMPOSE_PROJECT_NAME: mvcmovie-ci
+      APP_URL: http://localhost:8080
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Build image and start web + Redis
+        # compose starts `web` only after Redis's healthcheck passes.
+        run: docker compose up --detach --build
+
+      - name: Wait for /Movies to return 200
+        # Startup runs the migrations and the seed, so retry for up to 90 seconds.
+        # A "Connection reset by peer" line here is an early retry, not a failure.
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+               --retry 45 --retry-delay 2 --retry-max-time 90 --retry-all-errors \
+               "$APP_URL/Movies"
+          echo "App is up"
+
+      - name: Check the seeded movies are listed
+        # Proves the database was created, migrated and seeded inside the container.
+        run: |
+          page=$(curl --fail --silent --show-error "$APP_URL/Movies")
+          if ! grep -q "When Harry Met Sally" <<< "$page"; then
+            echo "::error::Seeded movie 'When Harry Met Sally' not found on /Movies"
+            exit 1
+          fi
+          echo "Seed data found"
+
+      - name: Check Redis is used as the cache
+        # The app falls back to the database when Redis is down, so a 200 alone
+        # doesn't prove caching works. Loading /Movies must leave its key in Redis.
+        run: |
+          curl --fail --silent --show-error --output /dev/null "$APP_URL/Movies"
+          keys=$(docker compose exec -T redis redis-cli --scan --pattern 'MvcMovie:*')
+          echo "Keys in Redis:"
+          echo "${keys:-(none)}"
+          if ! grep -qx "MvcMovie:movies:all" <<< "$keys"; then
+            echo "::error::MvcMovie:movies:all is not in Redis: the app is not caching"
+            exit 1
+          fi
+          echo "Redis cache is working"
+
+      - name: Show container logs
+        if: failure()             # only when an earlier step failed
+        run: docker compose logs --no-color
+
+      - name: Stop and remove containers
+        if: always()              # clean up whether the job passed or failed
+        run: docker compose down --volumes

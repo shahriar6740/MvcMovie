@@ -7,16 +7,19 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MvcMovie.Data;
 using MvcMovie.Models;
+using MvcMovie.Services;
 
 namespace MvcMovie.Controllers
 {
     public class MoviesController : Controller
     {
         private readonly MvcMovieContext _context;
+        private readonly MovieCache _cache;
 
-        public MoviesController(MvcMovieContext context)
+        public MoviesController(MvcMovieContext context, MovieCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
     // GET: Movies
@@ -27,27 +30,40 @@ namespace MvcMovie.Controllers
             return Problem("Entity set 'MvcMovieContext.Movie'  is null.");
         }
 
-        // Use LINQ to get list of genres.
-        IQueryable<string> genreQuery = from m in _context.Movie
-                                        orderby m.Genre
-                                        select m.Genre;
-        var movies = from m in _context.Movie
-                    select m;
+        // Genre dropdown: cached (changes only when a movie is added/edited/deleted).
+        var genres = await _cache.GetOrCreateAsync(MovieCache.GenresKey, () =>
+            _context.Movie.Select(m => m.Genre!).Distinct().OrderBy(g => g).ToListAsync());
 
-        if (!string.IsNullOrEmpty(searchString))
+        List<Movie> movieList;
+        if (string.IsNullOrEmpty(searchString) && string.IsNullOrEmpty(movieGenre))
         {
-            movies = movies.Where(s => s.Title!.ToUpper().Contains(searchString.ToUpper()));
+            // Unfiltered list: cached.
+            movieList = await _cache.GetOrCreateAsync(MovieCache.AllMoviesKey, () =>
+                _context.Movie.ToListAsync());
         }
-
-        if (!string.IsNullOrEmpty(movieGenre))
+        else
         {
-            movies = movies.Where(x => x.Genre == movieGenre);
+            // Searches/filters: not cached (too many combinations), always from the database.
+            var movies = from m in _context.Movie
+                        select m;
+
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                movies = movies.Where(s => s.Title!.ToUpper().Contains(searchString.ToUpper()));
+            }
+
+            if (!string.IsNullOrEmpty(movieGenre))
+            {
+                movies = movies.Where(x => x.Genre == movieGenre);
+            }
+
+            movieList = await movies.ToListAsync();
         }
 
         var movieGenreVM = new MovieGenreViewModel
         {
-            Genres = new SelectList(await genreQuery.Distinct().ToListAsync()),
-            Movies = await movies.ToListAsync()
+            Genres = new SelectList(genres),
+            Movies = movieList
         };
 
         return View(movieGenreVM);
@@ -61,8 +77,9 @@ namespace MvcMovie.Controllers
                 return NotFound();
             }
 
-            var movie = await _context.Movie
-                .FirstOrDefaultAsync(m => m.Id == id);
+            // Cached per movie: movies:{id}
+            var movie = await _cache.GetOrCreateAsync(MovieCache.MovieKey(id.Value), () =>
+                _context.Movie.FirstOrDefaultAsync(m => m.Id == id));
             if (movie == null)
             {
                 return NotFound();
@@ -88,6 +105,7 @@ namespace MvcMovie.Controllers
             {
                 _context.Add(movie);
                 await _context.SaveChangesAsync();
+                await _cache.InvalidateAsync(movie.Id);
                 return RedirectToAction(nameof(Index));
             }
             return View(movie);
@@ -127,6 +145,7 @@ namespace MvcMovie.Controllers
                 {
                     _context.Update(movie);
                     await _context.SaveChangesAsync();
+                    await _cache.InvalidateAsync(movie.Id);
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -174,6 +193,7 @@ namespace MvcMovie.Controllers
             }
 
             await _context.SaveChangesAsync();
+            await _cache.InvalidateAsync(id);
             return RedirectToAction(nameof(Index));
         }
 
