@@ -23,6 +23,9 @@ services:
     environment:
       ConnectionStrings__MvcMovieContext: "Data Source=/app/data/mvcmovie.db"
       ConnectionStrings__Redis: "redis:6379"   # "redis" = the service name above
+      # JWT signing key: a secret, so it comes from the shell, never from this file.
+      # First: export JWT_KEY=$(openssl rand -base64 48). If unset, compose refuses to start.
+      Jwt__Key: ${JWT_KEY:?set JWT_KEY}
     volumes:
       - movie-data:/app/data    # SQLite database survives restarts and rebuilds
     depends_on:

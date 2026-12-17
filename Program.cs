@@ -1,5 +1,8 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using MvcMovie.Data;
 using MvcMovie.Models;
 using MvcMovie.Services;
@@ -22,6 +25,34 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.InstanceName = "MvcMovie:";           // prefix for every key
 });
 builder.Services.AddSingleton<MovieCache>();
+
+// JWT settings. Issuer and Audience are public (appsettings.json); the signing key is a
+// secret: user-secrets locally, the Jwt__Key environment variable in Docker. Never in git.
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException("Jwt:Issuer is not configured.");
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException("Jwt:Audience is not configured.");
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. " +
+        "Locally: dotnet user-secrets set \"Jwt:Key\" \"<32+ chars>\". Docker: set JWT_KEY.");
+}
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwtIssuer,
+        ValidateAudience = true,
+        ValidAudience = jwtAudience,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ClockSkew = TimeSpan.FromSeconds(30)   // default is 5 min; keep expiry close to the real 30 min
+    });
+builder.Services.AddAuthorization();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -59,7 +90,8 @@ app.Use(async (context, next) =>
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthorization();
+app.UseAuthentication();   // who are you? (reads the Bearer token) - must come first
+app.UseAuthorization();    // are you allowed? (enforces [Authorize])
 
 app.MapStaticAssets();
 
