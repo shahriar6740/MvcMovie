@@ -46,6 +46,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; frame-ancestors 'none'";
+
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+
+    await next();
+});
+
 app.UseHttpsRedirection();
 app.UseRouting();
 
