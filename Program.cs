@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using MvcMovie.Data;
 using MvcMovie.Models;
 using MvcMovie.Services;
 using StackExchange.Redis;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<MvcMovieContext>(options =>
@@ -25,6 +27,21 @@ builder.Services.AddSingleton<MovieCache>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// Get the JWT key from the configuration.
+var key = builder.Configuration["Jwt:Key"];
+// Add JWT authentication.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key ?? throw new InvalidOperationException("Jwt:Key is not set.")))
+    });
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
@@ -49,6 +66,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Use authentication and authorization.
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.Use(middleware: async (context, next) =>
