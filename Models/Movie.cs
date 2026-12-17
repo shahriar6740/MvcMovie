@@ -14,6 +14,7 @@ public class Movie
 
     [Display(Name = "Release Date")]
     [DataType(DataType.Date)]
+    [NotInFuture]
     public DateTime ReleaseDate { get; set; }
 
     [Range(1, 100)]
