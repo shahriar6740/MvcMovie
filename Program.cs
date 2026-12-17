@@ -51,6 +51,13 @@ app.UseRouting();
 
 app.UseAuthorization();
 
+app.Use(middleware: async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none';";
+    await next(context);
+});
+
 app.MapStaticAssets();
 
 app.MapControllerRoute(

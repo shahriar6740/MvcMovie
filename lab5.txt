@@ -1,0 +1,66 @@
+======================================================================
+ LAB 5 - Secure the App                                    (10 points)
+======================================================================
+
+Branch: A00330961-lab5, made from "security".
+Commit after each task ("Task 1", "Task 2", "Task 3").
+Do NOT push to any other branch. Do NOT open a pull request.
+
+SETUP
+    git fetch origin
+    git switch -c A0000-lab5 origin/security     <- your Cambrian ID
+    git push -u origin A0000-lab5
+
+TASK 1 - Validation and XSS                                  (2 pts)
+  Why: browser checks can be bypassed, so the server must validate.
+       Razor already encodes @ output; headers are the second wall.
+  - ReleaseDate must not be in the future: custom ValidationAttribute.
+    Hint: override IsValid(value, context) and return
+          new ValidationResult("...") when it fails.
+  - Send on every response:
+        Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+        X-Content-Type-Options: nosniff
+    Hint: app.Use(...) middleware, placed before MapStaticAssets().
+  - Check: 2099-01-01 is rejected.
+           /HelloWorld/Welcome?name=<script>alert(1)</script> shows text.
+           curl -sI localhost:8080/Movies shows the CSP header.
+
+TASK 2 - JWT-protected API                                   (5 pts)
+  Why: an API has no login page. The client sends a signed token and
+       the server checks its signature, issuer, audience and expiry.
+  - Package: Microsoft.AspNetCore.Authentication.JwtBearer
+  - POST /api/auth/token  { username, password }
+        demo user (hard-coded is fine) -> { token }, expires in 30 min
+        wrong login -> 401
+  - GET /api/movies  [Authorize]  -> movies as JSON
+  - Jwt:Issuer and Jwt:Audience go in appsettings.json.
+    Jwt:Key (32+ chars) is a secret and never goes in git:
+        local:   dotnet user-secrets init
+                 dotnet user-secrets set "Jwt:Key" "<32+ chars>"
+        compose: Jwt__Key: ${JWT_KEY:?set JWT_KEY}
+                 (export JWT_KEY=$(openssl rand -base64 48) first)
+    Missing key -> the app throws at startup.
+  Hints:
+    - AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(o => o.TokenValidationParameters = new() { ... })
+      Turn on all four Validate* flags.
+    - Create and validate with the same key, issuer and audience
+      (SymmetricSecurityKey + SecurityAlgorithms.HmacSha256).
+    - UseAuthentication() goes before UseAuthorization().
+  - Check: no token -> 401, wrong password -> 401, Bearer token -> 200.
+
+TASK 3 - Lock down CI                                        (3 pts)
+  Why: a tag like @v7 can be moved to other code; a commit SHA can't.
+  - Add your branch to on.push.branches.
+  - Pin every "uses:" to a full SHA:   actions/checkout@<sha>  # v7
+    Hint: git ls-remote https://github.com/actions/checkout refs/tags/v7
+          (if there is a ^{} line, use that SHA)
+  - Give the app a throwaway key before compose up:
+        echo "JWT_KEY=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+  - Add a step that fails unless /api/movies without a token is 401.
+    Hint: curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/movies"
+  - Push. Your branch's run must be GREEN.
+
+SUBMIT
+  https://github.com/shahriar6740/MvcMovie/tree/A0000-lab5
+======================================================================
