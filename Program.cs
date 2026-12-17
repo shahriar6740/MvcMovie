@@ -27,6 +27,21 @@ builder.Services.AddSingleton<MovieCache>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+// Security headers on every response.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; frame-ancestors 'none'";
+
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;

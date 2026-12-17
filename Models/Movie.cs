@@ -14,6 +14,7 @@ public class Movie
 
     [Display(Name = "Release Date")]
     [DataType(DataType.Date)]
+    [NotFutureDate(ErrorMessage = "Release date cannot be in the future.")]
     public DateTime ReleaseDate { get; set; }
 
     [Range(1, 100)]
