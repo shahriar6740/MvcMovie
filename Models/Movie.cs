@@ -14,12 +14,13 @@ public class Movie
 
     [Display(Name = "Release Date")]
     [DataType(DataType.Date)]
+    [NotInFuture]
     public DateTime ReleaseDate { get; set; }
 
     [Range(1, 100)]
     [DataType(DataType.Currency)]
     [Column(TypeName = "decimal(18, 2)")]
-    public decimal Price { get; set; }    
+    public decimal Price { get; set; }
 
     [RegularExpression(@"^[A-Z]+[a-zA-Z\s]*$")]
     [Required]
@@ -30,4 +31,17 @@ public class Movie
     [StringLength(5)]
     [Required]
     public string? Rating { get; set; }
+}
+
+public class NotInFutureAttribute : ValidationAttribute
+{
+    protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+    {
+        if (value is DateTime date && date.Date > DateTime.Today)
+        {
+            return new ValidationResult(ErrorMessage ?? "Release date cannot be in the future.");
+        }
+
+        return ValidationResult.Success;
+    }
 }
