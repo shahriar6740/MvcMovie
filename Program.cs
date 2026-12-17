@@ -46,6 +46,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Security headers on every response (pages, static files, errors).
+// CSP: only load scripts/styles/images from this site, and never allow being framed (clickjacking).
+// nosniff: the browser must trust Content-Type and not guess, e.g. run a text file as script.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    await next();
+});
+
 app.UseHttpsRedirection();
 app.UseRouting();
 
